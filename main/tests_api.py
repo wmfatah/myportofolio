@@ -425,6 +425,7 @@ class ExperienceEditorAPITest(APITestCase):
         )
 
         self.assertEqual(response.status_code, 403)
+        self.assertEqual(Experience.objects.count(), 1)
 
         response = self.client.delete(self.detail_url)
 
@@ -484,3 +485,133 @@ class ExperienceEditorAPITest(APITestCase):
                 pk=new_experience_id
             ).exists()
         )
+    def test_guest_and_regular_user_cannot_write(self):
+        for user in (None, self.visitor):
+            with self.subTest(user=user):
+                self.client.force_authenticate(user=user)
+            with self.subTest(user=user):
+                self.client.force_authenticate(user=user)
+
+                response = self.client.post(
+                    self.list_url,
+                    self.payload,
+                    format="json"
+                )
+
+                self.assertEqual(response.status_code, 403)
+                self.assertEqual(Experience.objects.count(), 1)
+
+                response = self.client.patch(
+                    self.detail_url,
+                    {"title": "Unauthorized Update"},
+                    format="json"
+                )
+
+                self.assertEqual(response.status_code, 403)
+
+                self.experience.refresh_from_db()
+                self.assertEqual(
+                    self.experience.title,
+                    "Asisten Dosen PBP"
+                )
+
+                response = self.client.put(
+                    self.detail_url,
+                    self.payload,
+                    format="json"
+                )
+
+                self.assertEqual(response.status_code, 403)
+
+                self.experience.refresh_from_db()
+                self.assertEqual(
+                    self.experience.title,
+                    "Asisten Dosen PBP"
+                )
+
+                response = self.client.delete(self.detail_url)
+
+                self.assertEqual(response.status_code, 403)
+
+                self.assertTrue(
+                    Experience.objects.filter(
+                        pk=self.experience.id
+                    ).exists()
+                )
+
+    def test_guest_cannot_star(self):
+        response = self.client.post(self.star_url)
+
+        self.assertEqual(response.status_code, 403)
+
+        self.assertEqual(
+            self.experience.starred_by.count(),
+            0
+        )
+
+    def test_experience_validation(self):
+        self.client.force_authenticate(user=self.owner)
+
+        for changes, field in [
+            ({"title": "   "}, "title"),
+            ({"title": "<b></b>"}, "title"),
+            ({"category": "invalid-category"}, "category"),
+        ]:
+            with self.subTest(changes=changes):
+                response = self.client.post(
+                    self.list_url,
+                    {**self.payload, **changes},
+                    format="json"
+                )
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(field, response.data)
+                self.assertEqual(Experience.objects.count(), 1)
+
+    def test_experience_strip_tags(self):
+        self.client.force_authenticate(user=self.owner)
+
+        response = self.client.post(
+            self.list_url,
+            {
+                **self.payload,
+                "title": "<b>Experience Baru</b>",
+                "description": "<i>Deskripsi Baru</i>",
+            },
+            format="json"
+        )
+
+        self.assertEqual(response.status_code, 201)
+
+        experience = Experience.objects.get(
+            pk=response.data["id"]
+        )
+
+        self.assertEqual(
+            experience.title,
+            "Experience Baru"
+        )
+
+        self.assertEqual(
+            experience.description,
+            "Deskripsi Baru"
+        )
+
+    def test_experience_without_csrf_is_rejected(self):
+        client = APIClient(enforce_csrf_checks=True)
+
+        self.assertTrue(
+            client.login(
+                username="experience_owner",
+                password="test-password"
+            )
+        )
+
+        response = client.post(
+            self.list_url,
+            self.payload,
+            format="json"
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(Experience.objects.count(), 1)
