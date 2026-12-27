@@ -58,6 +58,7 @@ class ExperienceSerializer(serializers.ModelSerializer):
             "description",
             "category",
             "category_display",
+            "thumbnail",
             "ended_at",
             "is_ongoing",
             "star_count",

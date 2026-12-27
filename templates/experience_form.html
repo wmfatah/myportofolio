@@ -16,7 +16,7 @@
                     Isi informasi experience di bawah ini.
                 </p>
 
-                <form method="POST">
+                <form method="POST" id="experience-form">
                     {% csrf_token %}
 
                     {% for field in form %}
@@ -51,3 +51,85 @@
     </section>
 </main>
 {% endblock content %}
+{% block script %}
+{% if request.resolver_match.url_name == "update_experience" %}
+
+<script>
+const form = document.getElementById("experience-form");
+
+const UPDATE_ENDPOINT =
+    "{% url 'api:experience-detail' request.resolver_match.kwargs.experience_id %}";
+
+const EXPERIENCE_PAGE =
+    "{% url 'main:show_experience' %}";
+
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const submitButton = form.querySelector(
+        'button[type="submit"]'
+    );
+
+    submitButton.disabled = true;
+
+    try {
+        const formData = new FormData(form);
+
+        const payload = {};
+
+        ["title", "description", "category", "thumbnail", "ended_at"]
+            .forEach(function(name) {
+                if (formData.has(name)) {
+                    const value = formData.get(name);
+
+                    payload[name] =
+                        name === "ended_at" && value === ""
+                            ? null
+                            : value;
+                }
+            });
+
+        const response = await fetch(UPDATE_ENDPOINT, {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "X-CSRFToken": formData.get(
+                    "csrfmiddlewaretoken"
+                )
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            const message = data.detail ||
+                Object.values(data).flat().join(" ") ||
+                `Request gagal (HTTP ${response.status}).`;
+
+            throw new Error(message);
+        }
+
+        showToast(
+            "Experience berhasil diperbarui!",
+            "success"
+        );
+
+        setTimeout(function() {
+            window.location.href = EXPERIENCE_PAGE;
+        }, 1000);
+
+    } catch (error) {
+        showToast(
+            error.message || "Gagal mengubah Experience.",
+            "error"
+        );
+
+        submitButton.disabled = false;
+    }
+});
+</script>
+
+{% endif %}
+{% endblock script %}

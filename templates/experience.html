@@ -267,7 +267,7 @@ async function addExperience(event) {
 
         const payload = {};
 
-        ["title", "description", "category", "ended_at"]
+        ["title", "description", "category", "thumbnail", "ended_at"]
             .forEach(function(name) {
                 if (formData.has(name)) {
                     const value = formData.get(name);
