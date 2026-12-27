@@ -1,4 +1,4 @@
-ÿþ# myportofolio
+ï¿½ï¿½# myportofolio
 
 Ini adalah latihan branch Git.
 
@@ -115,3 +115,223 @@ Saya memberikan konteks berupa kode `models.py`, `views.py`, `urls.py`, template
 Strategi prompting yang saya gunakan adalah memberikan kode terbaru setelah setiap perubahan dan meminta bantuan untuk memperbaiki atau melanjutkan bagian berikutnya. Saya kemudian menerapkan saran tersebut secara manual dan menguji setiap role melalui development server.
 
 Dalam prosesnya, hasil dari AI tidak langsung digunakan tanpa pengecekan. Beberapa implementasi perlu disesuaikan kembali dengan struktur project, requirement tugas, dan hasil pengujian. Saya melakukan pengujian manual terhadap akses guest, pengguna biasa, Editor, dan superuser, termasuk pengujian `403 Forbidden`, Star/Unstar, serta endpoint JSON
+
+### Tugas 6
+
+#### Implementasi Django REST Framework
+
+Pada Tugas 6, saya mengimplementasikan Django REST Framework (DRF)
+pada bagian Experience di website portofolio pribadi. Implementasi
+ini melanjutkan fitur yang telah dibuat pada Tugas 3, 4, dan 5.
+
+Fitur yang diimplementasikan meliputi:
+
+- Pembuatan ExperienceSerializer menggunakan ModelSerializer.
+- Validasi input menggunakan strip_tags.
+- Penerapan permission berdasarkan empat peran pengguna.
+- Implementasi REST API untuk operasi CRUD.
+- Implementasi fitur star dan unstar.
+- Pencarian Experience berdasarkan judul.
+- Integrasi API dengan JavaScript menggunakan Fetch API.
+- Penanganan error menggunakan toast notification.
+- Pengujian API menggunakan APITestCase.
+
+#### Daftar Endpoint API
+
+| Method | Endpoint | Fungsi |
+| --- | --- | --- |
+| GET | `/api/v1/experiences/` | Menampilkan seluruh Experience |
+| GET | `/api/v1/experiences/?title=keyword` | Mencari Experience |
+| POST | `/api/v1/experiences/` | Menambahkan Experience |
+| GET | `/api/v1/experiences/<uuid>/` | Menampilkan detail Experience |
+| PUT | `/api/v1/experiences/<uuid>/` | Memperbarui data secara keseluruhan |
+| PATCH | `/api/v1/experiences/<uuid>/` | Memperbarui sebagian data |
+| DELETE | `/api/v1/experiences/<uuid>/` | Menghapus Experience |
+| POST | `/api/v1/experiences/<uuid>/star/` | Memberikan atau membatalkan star |
+
+#### Hak Akses Pengguna
+
+| Fitur | Guest | User | Editor | Owner |
+| --- | --- | --- | --- | --- |
+| Melihat data | Ya | Ya | Ya | Ya |
+| Mencari data | Ya | Ya | Ya | Ya |
+| Menambahkan data | Tidak | Tidak | Tidak | Ya |
+| Mengubah data | Tidak | Tidak | Ya | Ya |
+| Menghapus data | Tidak | Tidak | Tidak | Ya |
+| Star dan unstar | Tidak | Ya | Ya | Ya |
+
+#### Cara Menjalankan
+
+Setelah melakukan setup proyek dan mengaktifkan virtual environment,
+jalankan perintah berikut.
+
+```bash
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
+```
+
+Browsable API dapat diakses melalui:
+
+- http://127.0.0.1:8000/api/v1/experiences/
+- http://127.0.0.1:8000/api/v1/projects/
+
+Untuk menjalankan automated testing, gunakan perintah berikut.
+
+```bash
+python manage.py test main
+```
+
+#### Pertanyaan Reflektif
+
+1. **Jelaskan apa yang dimaksud dengan REST dan mengapa mengembalikan JSON saja belum cukup untuk menyebut sebuah API sebagai RESTful! Jelaskan pula perbedaan PUT dan PATCH beserta contoh kapan masing-masing sebaiknya digunakan!**
+
+   REST (Representational State Transfer) merupakan gaya arsitektur
+   yang digunakan untuk merancang komunikasi antara client dan server
+   dengan berorientasi pada resource.
+
+   Mengembalikan JSON saja belum cukup untuk menyebut sebuah API
+   sebagai RESTful karena JSON hanya merupakan format pertukaran data.
+   Sebuah API juga perlu memperhatikan prinsip REST seperti penggunaan
+   URI untuk mengidentifikasi resource, antarmuka yang seragam,
+   komunikasi stateless, serta aturan caching.
+
+   Dalam implementasi berbasis HTTP, penggunaan method dan status
+   code yang sesuai juga membantu client memahami operasi yang
+   dilakukan terhadap suatu resource.
+
+   PUT digunakan untuk mengganti representasi resource secara
+   keseluruhan, sedangkan PATCH digunakan untuk memperbarui sebagian
+   data dari resource.
+
+   Sebagai contoh, apabila saya ingin memperbarui seluruh informasi
+   Experience seperti judul, deskripsi, kategori, dan tanggal selesai,
+   saya dapat menggunakan PUT. Apabila saya hanya ingin mengubah
+   judul Experience, saya dapat menggunakan PATCH tanpa harus
+   mengirimkan seluruh field lainnya.
+
+2. **Jelaskan peran serializer pada Django REST Framework! Apa keuntungannya dibandingkan merakit dictionary secara manual dengan JsonResponse seperti pada Tutorial 05?**
+
+   Serializer berperan dalam mengubah objek model Django menjadi
+   tipe data Python yang dapat dirender ke dalam format JSON.
+   Serializer juga digunakan untuk memvalidasi data yang diterima
+   dari client sebelum data tersebut disimpan ke database.
+
+   Pada implementasi tugas ini, saya menggunakan ExperienceSerializer
+   yang merupakan turunan dari ModelSerializer.
+
+   Beberapa keuntungan menggunakan serializer adalah:
+
+   - Mengurangi penulisan kode yang berulang.
+   - Mempermudah proses validasi input.
+   - Mempermudah proses pembuatan dan pembaruan data.
+   - Mengatur field yang boleh dibaca atau diubah oleh pengguna.
+   - Menjaga konsistensi struktur respons API.
+   - Mempermudah pemeliharaan kode.
+
+   Pada Tutorial 05, saya perlu menyusun dictionary secara manual
+   untuk setiap data yang akan dikembalikan melalui JsonResponse.
+   Dengan serializer, proses tersebut dapat dilakukan secara lebih
+   terstruktur dan digunakan kembali pada beberapa endpoint.
+
+   Saya juga menggunakan SerializerMethodField untuk menghasilkan
+   nilai star_count dan is_starred secara dinamis.
+
+3. **Jelaskan perbedaan autentikasi dan otorisasi pada Django REST Framework! Mengapa hak akses harus diperiksa dengan permission class di server, bukan hanya dengan menyembunyikan tombol di template?**
+
+   Autentikasi merupakan proses untuk mengetahui identitas pengguna
+   yang mengirimkan request. Sementara itu, otorisasi merupakan
+   proses untuk menentukan tindakan yang diperbolehkan bagi
+   pengguna tersebut.
+
+   Pada tugas ini, saya menggunakan SessionAuthentication untuk
+   melakukan autentikasi dan permission class untuk mengatur
+   otorisasi pengguna.
+
+   Sebagai contoh, pengguna yang sudah login dapat memberikan star
+   pada Experience. Namun, hanya Editor dan Owner yang memiliki
+   izin untuk mengubah Experience. Operasi penambahan dan
+   penghapusan data hanya dapat dilakukan oleh Owner.
+
+   Menyembunyikan tombol pada template hanya membatasi tampilan
+   antarmuka pengguna. Pengguna masih dapat mengirimkan request
+   secara langsung menuju endpoint API.
+
+   Oleh karena itu, pemeriksaan hak akses harus dilakukan pada
+   sisi server menggunakan permission class agar setiap request
+   diperiksa sesuai dengan hak akses pengguna dan integritas
+   data dapat tetap terjaga.
+
+4. **Jelaskan mengapa permintaan yang mengubah data tetap memerlukan token CSRF ketika API memakai SessionAuthentication! Mengapa test yang memakai force_authenticate tidak cukup untuk membuktikan bahwa perlindungan CSRF berjalan?**
+
+   CSRF (Cross-Site Request Forgery) merupakan serangan yang dapat
+   menyebabkan browser pengguna mengirimkan request yang tidak
+   dikehendaki dengan memanfaatkan sesi autentikasi pengguna.
+
+   Ketika menggunakan SessionAuthentication, browser dapat
+   menyertakan session cookie secara otomatis dalam request
+   yang memenuhi ketentuan pengiriman cookie. Oleh karena itu,
+   request yang mengubah data seperti POST, PUT, PATCH, dan DELETE
+   memerlukan perlindungan CSRF.
+
+   Pada implementasi tugas ini, saya menyertakan token CSRF melalui
+   header X-CSRFToken pada request yang mengubah data menggunakan
+   Fetch API.
+
+   Penggunaan force_authenticate dalam testing memungkinkan
+   pengguna dianggap sudah terautentikasi tanpa melalui mekanisme
+   autentikasi sesi yang sebenarnya. Akibatnya, pengujian tersebut
+   belum cukup untuk membuktikan bahwa pemeriksaan CSRF berjalan.
+
+   Untuk menguji perlindungan CSRF, saya menggunakan
+   APIClient(enforce_csrf_checks=True) dan login() agar proses
+   autentikasi dilakukan menggunakan sesi. Setelah itu, saya
+   mengirimkan request POST tanpa token CSRF dan memastikan bahwa
+   server mengembalikan HTTP 403 Forbidden serta tidak menambahkan
+   data baru ke database.
+
+#### AI Disclosure
+
+Dalam pengerjaan Tugas 6, saya menggunakan ChatGPT sebagai alat
+bantu untuk memahami materi Django REST Framework, membantu
+implementasi kode, melakukan debugging, serta menyusun dokumentasi.
+
+Beberapa bagian yang dibantu oleh AI meliputi:
+
+- Pemeriksaan kesesuaian implementasi dengan checklist Tugas 6.
+- Pemahaman cara kerja serializer dan permission class.
+- Implementasi Fetch API untuk melakukan PATCH pada Experience.
+- Penyusunan automated testing berdasarkan hak akses pengguna.
+- Pengujian validasi input dan perlindungan CSRF.
+- Identifikasi dan perbaikan kesalahan indentasi pada kode Python.
+- Penyusunan dokumentasi dan jawaban pertanyaan reflektif.
+
+Strategi prompting yang saya gunakan adalah memberikan spesifikasi
+tugas, potongan kode yang telah dibuat, serta hasil pengujian kepada
+AI. Selanjutnya, saya meminta AI untuk memeriksa implementasi
+secara bertahap dan memberikan saran perbaikan pada bagian yang
+belum memenuhi ketentuan.
+
+Beberapa contoh prompt yang digunakan atau dirangkum dari proses
+diskusi adalah:
+
+1. Periksa apakah implementasi serializer dan permission saya
+   sudah sesuai dengan ketentuan Tugas 6.
+2. Bagaimana cara mengubah fitur Edit Experience agar menggunakan
+   metode PATCH melalui Django REST Framework?
+3. Periksa skenario automated testing yang masih kurang berdasarkan
+   checklist Tugas 6.
+4. Bantu saya menemukan penyebab IndentationError berdasarkan
+   traceback yang diberikan.
+
+Selama proses pengerjaan, saya menemukan bahwa AI memiliki
+keterbatasan dalam mengetahui kondisi aktual proyek lokal dan
+susunan kode secara keseluruhan. Beberapa potongan kode yang
+disarankan masih perlu disesuaikan dengan struktur proyek,
+termasuk indentasi, nama field, dan tipe primary key.
+
+Saya melakukan penyesuaian kode secara manual dan memeriksa
+hasil implementasi melalui Django automated testing, Browsable API,
+serta browser Developer Tools pada bagian Network. Proses ini
+membantu saya memahami hubungan antara frontend, REST API,
+permission, dan database.
