@@ -335,3 +335,22 @@ hasil implementasi melalui Django automated testing, Browsable API,
 serta browser Developer Tools pada bagian Network. Proses ini
 membantu saya memahami hubungan antara frontend, REST API,
 permission, dan database.
+### Tutorial 10 — Mobile backend
+
+Backend DRF tetap menyediakan GET publik dan permission yang sama: hanya superuser boleh membuat Project/Experience, Editor hanya boleh mengubah Experience, dan pengguna biasa tidak dapat menambah/menghapus entri. TokenAuthentication didahulukan agar token hilang/tidak valid menghasilkan 401; SessionAuthentication tetap mempertahankan CSRF untuk web. CORS terbuka hanya saat development; di production tetapkan CORS_ALLOWED_ORIGINS bila perlu Flutter Web.
+
+```sh
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py test main
+python manage.py runserver
+```
+
+- POST `/api/v1/auth/token/` dengan JSON username/password → token.
+- GET `/api/v1/projects/` dan `/api/v1/experiences/` → array publik.
+- POST endpoint list dengan header `Authorization: Token <key>` → 201 bila role pemilik dan data valid.
+- POST `/api/v1/auth/logout/` dengan token → 204, token dicabut.
+- Flutter: https://github.com/wmfatah/myportofolio_mobile
+
+AI disclosure: ChatGPT memeriksa serializer dan permission yang sudah ada, mengimplementasikan autentikasi token dan konfigurasi CORS berdasarkan PDF Tutorial 10, menyesuaikan pengujian 401 vs 403, serta menambah tes login, token, read/write dan logout. Deployment PWS memerlukan pemilik untuk menerapkan migrasi pada lingkungan server; perubahan GitHub saja tidak menjamin versi production sudah diperbarui.

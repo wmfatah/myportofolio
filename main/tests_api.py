@@ -91,7 +91,7 @@ class ProjectAPITest(APITestCase):
                     self.payload,
                     format="json"
                 ).status_code,
-                status.HTTP_403_FORBIDDEN
+                (status.HTTP_401_UNAUTHORIZED if user is None else status.HTTP_403_FORBIDDEN)
             )
 
             self.assertEqual(
@@ -100,14 +100,14 @@ class ProjectAPITest(APITestCase):
                     {"title": "Changed"},
                     format="json"
                 ).status_code,
-                status.HTTP_403_FORBIDDEN
+                (status.HTTP_401_UNAUTHORIZED if user is None else status.HTTP_403_FORBIDDEN)
             )
 
             self.assertEqual(
                 self.client.delete(
                     self.detail_url
                 ).status_code,
-                status.HTTP_403_FORBIDDEN
+                (status.HTTP_401_UNAUTHORIZED if user is None else status.HTTP_403_FORBIDDEN)
             )
 
         self.assertEqual(Project.objects.count(), 1)
@@ -222,7 +222,7 @@ class ProjectAPITest(APITestCase):
     def test_star_requires_login_and_toggles(self):
         self.assertEqual(
             self.client.post(self.star_url).status_code,
-            status.HTTP_403_FORBIDDEN
+            status.HTTP_401_UNAUTHORIZED
         )
 
         self.client.force_authenticate(user=self.visitor)
@@ -498,7 +498,7 @@ class ExperienceEditorAPITest(APITestCase):
                     format="json"
                 )
 
-                self.assertEqual(response.status_code, 403)
+                self.assertEqual(response.status_code, 401 if user is None else 403)
                 self.assertEqual(Experience.objects.count(), 1)
 
                 response = self.client.patch(
@@ -507,7 +507,7 @@ class ExperienceEditorAPITest(APITestCase):
                     format="json"
                 )
 
-                self.assertEqual(response.status_code, 403)
+                self.assertEqual(response.status_code, 401 if user is None else 403)
 
                 self.experience.refresh_from_db()
                 self.assertEqual(
@@ -521,7 +521,7 @@ class ExperienceEditorAPITest(APITestCase):
                     format="json"
                 )
 
-                self.assertEqual(response.status_code, 403)
+                self.assertEqual(response.status_code, 401 if user is None else 403)
 
                 self.experience.refresh_from_db()
                 self.assertEqual(
@@ -531,7 +531,7 @@ class ExperienceEditorAPITest(APITestCase):
 
                 response = self.client.delete(self.detail_url)
 
-                self.assertEqual(response.status_code, 403)
+                self.assertEqual(response.status_code, 401 if user is None else 403)
 
                 self.assertTrue(
                     Experience.objects.filter(
@@ -542,7 +542,7 @@ class ExperienceEditorAPITest(APITestCase):
     def test_guest_cannot_star(self):
         response = self.client.post(self.star_url)
 
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 401)
 
         self.assertEqual(
             self.experience.starred_by.count(),
